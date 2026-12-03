@@ -2,7 +2,7 @@
 
 Interactive showcase of graduates and when they got hired. Two views (tabs in the sidebar; Office opens first, `#playground` in the URL opens the timeline):
 
-- **Office**: a cutaway building, one floor per group (earliest cohort at the bottom), people working at desks; start on the street and scroll up, or ride the elevator panel. People pause their small animations while the building scrolls, and floors far off screen stay still, so scrolling stays smooth on phones
+- **Office**: a cutaway building, one floor per group (earliest cohort at the bottom), people working at desks; start on the street and scroll up, or ride the elevator panel. People pause their small animations while the building scrolls, and floors far off screen stay still, so scrolling stays smooth on phones. The city is Seoul: every office window looks out on the mountains, Namsan with N Seoul Tower and Lotte World Tower (`public/seoul-night.svg` / `seoul-day.svg`, made by `node tools/seoul-view.cjs public`), cherry trees line the street and an orange Seoul taxi drives by
 - **Playground**: horizontal timeline of years and months, one avatar dot per person
 
 The sun/moon switch flips the whole app between day and night (saved per browser). At night the building, monitors, street lamps and cars light up.

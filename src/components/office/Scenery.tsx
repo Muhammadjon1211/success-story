@@ -115,12 +115,12 @@ export const Street = memo(function Street({ width, buildingWidth }: { width: nu
         <div className="lane" />
         <div className="car car-a"><span className="cabin" /><span className="wheel w1" /><span className="wheel w2" /><span className="head" /><span className="tail" /></div>
         <div className="car car-b"><span className="cabin" /><span className="wheel w1" /><span className="wheel w2" /><span className="head" /><span className="tail" /></div>
-        <div className="car car-c"><span className="cabin" /><span className="wheel w1" /><span className="wheel w2" /><span className="head" /><span className="tail" /></div>
+        <div className="car car-c taxi"><span className="taxi-sign" /><span className="cabin" /><span className="wheel w1" /><span className="wheel w2" /><span className="head" /><span className="tail" /></div>
       </div>
       <div className="ground" />
       {props.map((p, i) =>
         p.kind === 'tree' ? (
-          <div key={i} className="tree" style={{ left: p.x, '--s': 0.8 + p.v * 0.45, '--sway': `${3 + p.v * 3}s` } as React.CSSProperties}>
+          <div key={i} className={p.v < 0.7 ? 'tree cherry' : 'tree'} style={{ left: p.x, '--s': 0.8 + p.v * 0.45, '--sway': `${3 + p.v * 3}s` } as React.CSSProperties}>
             <span className="crown" />
             <span className="trunk" />
           </div>
