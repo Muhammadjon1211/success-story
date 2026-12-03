@@ -16,6 +16,8 @@ const UPLOADS = path.join(ROOT, 'uploads')
 const DIST = path.join(ROOT, 'dist')
 const PORT = Number(process.env.PORT ?? 3201)
 const PROD = process.env.NODE_ENV === 'production'
+/** HTTPS-only cookie in production; COOKIE_SECURE=false while the site is served over plain HTTP */
+const SECURE_COOKIE = process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === 'true' : PROD
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 mkdirSync(UPLOADS, { recursive: true })
@@ -57,7 +59,7 @@ app.post('/api/admin/login', wrap(async (req, res) => {
   }
   loginOk(ip)
   const { token, expires } = await createSession(admin.id)
-  res.cookie(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: PROD, expires, path: '/' })
+  res.cookie(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: SECURE_COOKIE, expires, path: '/' })
   res.json({ nickname: admin.nickname })
 }))
 

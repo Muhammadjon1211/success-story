@@ -1,0 +1,41 @@
+# Success Stories on the VPS. The name line keeps this stack from joining another
+# project's containers (compose otherwise names the project after this folder, "deploy").
+name: success-stories
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: success_stories
+      POSTGRES_DB: success_stories
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in deploy/.env}
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U success_stories -d success_stories"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://success_stories:${POSTGRES_PASSWORD}@db:5432/success_stories
+      ADMIN_NICKNAME: ${ADMIN_NICKNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set in deploy/.env}
+      # plain HTTP until a domain with HTTPS is added; then set it to true
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${PUBLISH:-8150}:3201"
+    volumes:
+      - ../uploads:/app/uploads
+    restart: unless-stopped
+
+volumes:
+  db:
