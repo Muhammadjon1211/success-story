@@ -11,7 +11,7 @@ export interface StudentDto {
   birthYear?: number
   /** worked out from birthYear: this year minus the birth year (unknown without birthYear) */
   age?: number
-  birthCity?: string
+  city?: string
   photo?: string
   interviews?: number
   offers?: number
@@ -34,7 +34,7 @@ interface Row {
   nickname: string
   group_name: string
   birth_year: number | null
-  birth_city: string | null
+  city: string | null
   photo: string | null
   interviews: number | null
   offers: number | null
@@ -70,7 +70,7 @@ export function toDto(r: Row): StudentDto {
     group: r.group_name,
     birthYear: opt(r.birth_year),
     age: r.birth_year == null ? undefined : ageFromBirthYear(r.birth_year),
-    birthCity: opt(r.birth_city),
+    city: opt(r.city),
     photo: opt(r.photo),
     interviews: opt(r.interviews),
     offers: opt(r.offers),
@@ -97,7 +97,7 @@ export interface StudentInput {
   nickname: string
   group: string
   birthYear: number | null
-  birthCity: string | null
+  city: string | null
   photo: string | null
   interviews: number | null
   offers: number | null
@@ -149,7 +149,7 @@ export function parseStudent(body: unknown): StudentInput {
     nickname: str('nickname', 40),
     group: str('group', 40).toUpperCase(),
     birthYear: optInt('birthYear'),
-    birthCity: optStr('birthCity', 80),
+    city: optStr('city', 80),
     photo: optStr('photo', 300),
     interviews: optInt('interviews'),
     offers: optInt('offers'),
@@ -187,11 +187,11 @@ export function parseStudent(body: unknown): StudentInput {
   return input
 }
 
-const COLS = `full_name, nickname, group_name, birth_year, birth_city, photo, interviews, offers,
+const COLS = `full_name, nickname, group_name, birth_year, city, photo, interviews, offers,
   course_finished_at, hired_at, company, role, telegram, instagram, linkedin, youtube, gender`
 
 const values = (s: StudentInput) => [
-  s.fullName, s.nickname, s.group, s.birthYear, s.birthCity, s.photo, s.interviews, s.offers,
+  s.fullName, s.nickname, s.group, s.birthYear, s.city, s.photo, s.interviews, s.offers,
   s.courseFinishedAt, s.hiredAt, s.company, s.role, s.telegram, s.instagram, s.linkedin, s.youtube, s.gender,
 ]
 

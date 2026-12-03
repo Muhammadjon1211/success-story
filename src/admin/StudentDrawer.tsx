@@ -153,7 +153,7 @@ export function StudentDrawer({ student, groups, onClose, onSaved, onAuthError }
             <div className="grid-2">
               {field('birthYear', 'Birth year', { type: 'number', min: thisYear - 100, max: thisYear - 10, inputMode: 'numeric', placeholder: String(thisYear - 22) },
                 /^\d{4}$/.test(form.birthYear) ? `Age ${thisYear - Number(form.birthYear)}` : 'Age is counted from this. Empty = no data yet')}
-              {field('birthCity', 'Born in', { placeholder: 'City' }, 'Empty = no data yet')}
+              {field('city', 'City', { placeholder: 'Where they work, e.g. Seoul' }, 'Empty = no data yet')}
             </div>
             <label className={`field${errors.gender ? ' has-error' : ''}`}>
               <span>Cartoon face</span>

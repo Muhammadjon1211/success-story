@@ -86,8 +86,8 @@ export function ProfileModal({ s, onClose, layoutPrefix }: { s: Student; onClose
               <span className="info-v">{s.age ?? <NoData />}</span>
             </div>
             <div className="info">
-              <span className="info-k">Born in</span>
-              <span className="info-v">{s.birthCity ?? <NoData />}</span>
+              <span className="info-k">City</span>
+              <span className="info-v">{s.city ?? <NoData />}</span>
             </div>
           </motion.div>
 

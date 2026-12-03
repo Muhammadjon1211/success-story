@@ -19,7 +19,7 @@ export async function migrate() {
       nickname           text NOT NULL,
       group_name         text NOT NULL,
       birth_year         int  CHECK (birth_year BETWEEN 1900 AND 2100),
-      birth_city         text,
+      city               text,
       photo              text,
       interviews         int  CHECK (interviews >= 0),
       offers             int  CHECK (offers >= 0 AND offers <= interviews),
@@ -41,9 +41,17 @@ export async function migrate() {
     -- empty gender = guessed from the name (server/gender.ts)
     ALTER TABLE students ADD COLUMN IF NOT EXISTS gender text CHECK (gender IN ('male', 'female'));
 
+    -- the city used to be where someone was born; it is now the city they work in (values kept)
+    DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM information_schema.columns
+                 WHERE table_schema = current_schema() AND table_name = 'students' AND column_name = 'birth_city') THEN
+        ALTER TABLE students RENAME COLUMN birth_city TO city;
+      END IF;
+    END $$;
+
     -- these may be unknown ("No data yet"); empty means unknown
     ALTER TABLE students
-      ALTER COLUMN birth_city DROP NOT NULL,
+      ALTER COLUMN city DROP NOT NULL,
       ALTER COLUMN interviews DROP NOT NULL, ALTER COLUMN interviews DROP DEFAULT,
       ALTER COLUMN offers DROP NOT NULL, ALTER COLUMN offers DROP DEFAULT,
       ALTER COLUMN course_finished_at DROP NOT NULL;

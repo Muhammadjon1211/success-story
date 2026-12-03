@@ -18,7 +18,7 @@ export interface Student {
   birthYear?: number
   /** worked out by the server from birthYear */
   age?: number
-  birthCity?: string
+  city?: string
   /** URL or a path under /public, e.g. "/photos/john.jpg". Initials are shown when missing. */
   photo?: string
   interviews?: number

@@ -259,7 +259,7 @@ function Dashboard({ nickname, onOut, theme, onTheme }: { nickname: string; onOu
                         <span className="person-avatar"><Avatar s={s} /></span>
                         <div>
                           <b>{s.fullName}</b>
-                          <span>{s.nickname} · {s.birthCity ?? '—'}, {s.age ?? '—'}</span>
+                          <span>{s.nickname} · {s.city ?? '—'}, {s.age ?? '—'}</span>
                         </div>
                       </div>
                     </td>
