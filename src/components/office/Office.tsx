@@ -67,39 +67,70 @@ export function Office(p: Props) {
     if (!sc || !root) return
     sc.scrollTop = sc.scrollHeight
     let raf = 0
+
+    // Measured once (and again on resize), never while scrolling: reading positions every
+    // frame, or setting a CSS variable on the root, made the browser restyle the whole
+    // building each frame and scrolling dropped to a few fps.
+    const layers = [...root.querySelectorAll<HTMLElement>('[data-depth]')].map((el) => ({ el, depth: Number(el.dataset.depth) }))
+    let centers: { num: number; y: number }[] = []
+    let max = 0
+    const measure = () => {
+      max = sc.scrollHeight - sc.clientHeight
+      const top = sc.getBoundingClientRect().top - sc.scrollTop
+      centers = [...sc.querySelectorAll<HTMLElement>('[data-floor]')].map((el) => {
+        const r = el.getBoundingClientRect()
+        return { num: Number(el.dataset.floor), y: r.top - top + r.height / 2 }
+      })
+    }
+
     const update = () => {
       raf = 0
-      const max = sc.scrollHeight - sc.clientHeight
-      root.style.setProperty('--up', `${Math.max(0, max - sc.scrollTop)}px`)
-      root.style.setProperty('--progress', `${max > 0 ? 1 - sc.scrollTop / max : 0}`)
-      const mid = sc.getBoundingClientRect().top + sc.clientHeight * 0.55
+      const up = Math.max(0, max - sc.scrollTop)
+      for (const l of layers) l.el.style.transform = `translate3d(0, ${(up * l.depth).toFixed(1)}px, 0)`
+      const mid = sc.scrollTop + sc.clientHeight * 0.55
       let best = 0
       let bestD = Infinity
-      sc.querySelectorAll<HTMLElement>('[data-floor]').forEach((el) => {
-        const r = el.getBoundingClientRect()
-        const d = Math.abs(r.top + r.height / 2 - mid)
+      for (const c of centers) {
+        const d = Math.abs(c.y - mid)
         if (d < bestD) {
           bestD = d
-          best = Number(el.dataset.floor)
+          best = c.num
         }
-      })
+      }
       if (best !== currentRef.current) {
         setDir(best > currentRef.current ? 1 : -1)
         currentRef.current = best
         setCurrent(best)
       }
     }
+    // While the building moves, the people hold still: their small loops would otherwise make the
+    // browser restyle them every frame on top of the scroll, which slower phones can't keep up with.
+    let still = 0
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update)
+      if (!still) root.dataset.scrolling = ''
+      clearTimeout(still)
+      still = window.setTimeout(() => {
+        still = 0
+        delete root.dataset.scrolling
+      }, 180)
     }
+    measure()
     update()
     sc.addEventListener('scroll', onScroll, { passive: true })
-    const ro = new ResizeObserver(onScroll)
+    const ro = new ResizeObserver(() => {
+      measure()
+      onScroll()
+    })
     ro.observe(sc)
+    // floors change height when people are added or the layout switches to phone
+    const building = sc.querySelector('.building')
+    if (building) ro.observe(building)
     return () => {
       sc.removeEventListener('scroll', onScroll)
       ro.disconnect()
       cancelAnimationFrame(raf)
+      clearTimeout(still)
     }
   }, [])
 
@@ -112,8 +143,26 @@ export function Office(p: Props) {
     scroll.scrollTo(num === 0 ? sc.scrollHeight : top - (sc.clientHeight - r.height) / 2, ease)
   }
 
-  const stateOf = (s: Student): WorkerState =>
-    !p.periodIds.has(s.id) ? 'away' : !p.dimActive ? 'normal' : !p.matchIds.has(s.id) ? 'dim' : p.hasQuery ? 'hit' : 'normal'
+  // per-floor states, rebuilt only when filters change, so a floor change while
+  // scrolling does not re-render every floor
+  const floorStates = useMemo(() => {
+    const stateOf = (s: Student): WorkerState =>
+      !p.periodIds.has(s.id) ? 'away' : !p.dimActive ? 'normal' : !p.matchIds.has(s.id) ? 'dim' : p.hasQuery ? 'hit' : 'normal'
+    return new Map(floors.map((f) => [f.group, f.people.map(stateOf)]))
+  }, [floors, p.periodIds, p.matchIds, p.dimActive, p.hasQuery])
+
+  // only floors on or near the screen keep animating (CSS pauses the rest)
+  useEffect(() => {
+    const sc = scrollerRef.current
+    if (!sc) return
+    const io = new IntersectionObserver(
+      // an attribute React never renders, so re-renders don't wipe it
+      (entries) => entries.forEach((e) => e.target.toggleAttribute('data-live', e.isIntersecting)),
+      { root: sc, rootMargin: '200px 0px' },
+    )
+    sc.querySelectorAll('.floor[data-floor]').forEach((el) => io.observe(el))
+    return () => io.disconnect()
+  }, [floors, compact])
 
   const hitFloors = useMemo(() => {
     const out = new Set<number>()
@@ -152,7 +201,7 @@ export function Office(p: Props) {
                 roomW={roomW}
                 compact={compact}
                 off={p.groups.length > 0 && !p.groups.includes(f.group)}
-                states={f.people.map(stateOf)}
+                states={floorStates.get(f.group)!}
                 selectedId={p.selectedId}
                 onSelect={p.onSelect}
               />

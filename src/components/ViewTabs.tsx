@@ -24,7 +24,7 @@ const ICONS: Record<View, React.ReactNode> = {
 export function ViewTabs({ view, setView, id }: { view: View; setView: (v: View) => void; id: string }) {
   return (
     <div className="tabs" role="tablist">
-      {(['playground', 'office'] as const).map((v) => (
+      {(['office', 'playground'] as const).map((v) => (
         <button
           key={v}
           role="tab"

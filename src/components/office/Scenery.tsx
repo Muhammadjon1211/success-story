@@ -61,25 +61,25 @@ export const Sky = memo(function Sky() {
     <div className="sky" aria-hidden>
       <div className="sky-grad day" />
       <div className="sky-grad night" />
-      <div className="par p05">
+      <div className="par" data-depth="0.05">
         <div className="stars s1" style={{ boxShadow: stars[0] }} />
         <div className="stars s2" style={{ boxShadow: stars[1] }} />
         <div className="shooting" />
       </div>
-      <div className="par p08">
+      <div className="par" data-depth="0.08">
         <div className="sun"><span /></div>
         <div className="moon"><i /><i /><i /></div>
       </div>
-      <div className="par p15">
+      <div className="par" data-depth="0.15">
         <div className="cloud c1" /><div className="cloud c2" /><div className="cloud c3" />
         <div className="birds"><i /><i /><i /></div>
         <div className="plane"><i /></div>
       </div>
-      <div className="par p25">
+      <div className="par" data-depth="0.25">
         <div className="cloud c4" /><div className="cloud c5" />
       </div>
-      <div className="par p30 skyline-wrap back"><Skyline seed={3} height={460} minH={0.35} cls="back" /></div>
-      <div className="par p45 skyline-wrap front"><Skyline seed={11} height={330} minH={0.25} cls="front" /></div>
+      <div className="par skyline-wrap back" data-depth="0.32"><Skyline seed={3} height={460} minH={0.35} cls="back" /></div>
+      <div className="par skyline-wrap front" data-depth="0.5"><Skyline seed={11} height={330} minH={0.25} cls="front" /></div>
       <div className="haze" />
     </div>
   )

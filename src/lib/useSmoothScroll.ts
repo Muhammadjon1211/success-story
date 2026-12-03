@@ -48,7 +48,9 @@ export function useSmoothScroll(ref: RefObject<HTMLElement | null>, axis: Axis =
       setPos(s.current)
       s.raf = requestAnimationFrame(tick)
     }
-    const sync = () => {
+    // No scroll listener: reading the position on every scroll event made the browser finish its
+    // style work mid-scroll. sync() reads it once, right before we start moving.
+      const sync = () => {
       if (!s.raf) s.current = s.target = pos()
     }
     const kick = () => {
@@ -132,9 +134,6 @@ export function useSmoothScroll(ref: RefObject<HTMLElement | null>, axis: Axis =
         e.preventDefault()
       }
     }
-    const onScroll = () => {
-      if (!s.raf && !s.dragging) s.current = s.target = pos()
-    }
     const onKey = (e: KeyboardEvent) => {
       if (document.querySelector('[data-modal-open]')) return
       if ((e.target as HTMLElement).closest('input, textarea')) return
@@ -150,7 +149,6 @@ export function useSmoothScroll(ref: RefObject<HTMLElement | null>, axis: Axis =
     el.addEventListener('wheel', onWheel, { passive: false })
     el.addEventListener('pointerdown', onDown)
     el.addEventListener('click', onClickCapture, true)
-    el.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('keydown', onKey)
 
     api.current = {
@@ -168,7 +166,6 @@ export function useSmoothScroll(ref: RefObject<HTMLElement | null>, axis: Axis =
       el.removeEventListener('wheel', onWheel)
       el.removeEventListener('pointerdown', onDown)
       el.removeEventListener('click', onClickCapture, true)
-      el.removeEventListener('scroll', onScroll)
       window.removeEventListener('keydown', onKey)
       window.removeEventListener('pointermove', onMove)
     }

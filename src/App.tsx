@@ -10,7 +10,8 @@ import { students } from './data/students'
 import { useTheme } from './lib/theme'
 import { MONTHS, ymd } from './lib/utils'
 
-const viewFromHash = (): View => (location.hash === '#office' ? 'office' : 'playground')
+// Office is the first screen; #playground opens the timeline (old #office links still land on Office)
+const viewFromHash = (): View => (location.hash === '#playground' ? 'playground' : 'office')
 
 export default function App() {
   const [view, setView] = useState<View>(viewFromHash)
@@ -23,7 +24,7 @@ export default function App() {
   const { theme, toggle: toggleTheme } = useTheme()
 
   useEffect(() => {
-    history.replaceState(null, '', view === 'office' ? '#office' : location.pathname)
+    history.replaceState(null, '', view === 'playground' ? '#playground' : location.pathname)
   }, [view])
   useEffect(() => {
     const onHash = () => setView(viewFromHash())

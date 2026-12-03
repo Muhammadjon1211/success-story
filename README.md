@@ -1,9 +1,9 @@
 # Success Stories
 
-Interactive showcase of graduates and when they got hired. Two views (tabs in the sidebar, `#office` in the URL opens the second):
+Interactive showcase of graduates and when they got hired. Two views (tabs in the sidebar; Office opens first, `#playground` in the URL opens the timeline):
 
+- **Office**: a cutaway building, one floor per group (earliest cohort at the bottom), people working at desks; start on the street and scroll up, or ride the elevator panel. People pause their small animations while the building scrolls, and floors far off screen stay still, so scrolling stays smooth on phones
 - **Playground**: horizontal timeline of years and months, one avatar dot per person
-- **Office**: a cutaway building, one floor per group (earliest cohort at the bottom), people working at desks; start on the street and scroll up, or ride the elevator panel
 
 The sun/moon switch flips the whole app between day and night (saved per browser). At night the building, monitors, street lamps and cars light up.
 
