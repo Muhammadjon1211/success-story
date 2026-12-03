@@ -1,0 +1,30 @@
+export interface Socials {
+  /** "@handle" or full t.me URL */
+  telegram?: string
+  /** handle or full URL */
+  instagram?: string
+  /** full URL or the part after linkedin.com/in/ */
+  linkedin?: string
+  /** "@channel" or full URL */
+  youtube?: string
+}
+
+export interface Student {
+  id: string
+  fullName: string
+  nickname: string
+  group: string
+  age: number
+  birthCity: string
+  /** URL or a path under /public, e.g. "/photos/john.jpg". Initials are shown when missing. */
+  photo?: string
+  interviews: number
+  offers: number
+  /** YYYY-MM-DD */
+  courseFinishedAt: string
+  /** YYYY-MM-DD: places the person on the timeline */
+  hiredAt: string
+  company?: string
+  role?: string
+  socials: Socials
+}

@@ -1,0 +1,53 @@
+import pg from 'pg'
+
+if (!process.env.DATABASE_URL) {
+  console.error('DATABASE_URL is not set (see .env.example)')
+  process.exit(1)
+}
+
+export const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 8 })
+
+// return DATE columns as plain YYYY-MM-DD strings, never shifted by timezone
+pg.types.setTypeParser(1082, (v) => v)
+
+/** Creates the tables on first start; safe to run every time. */
+export async function migrate() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS students (
+      id                 uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      full_name          text NOT NULL,
+      nickname           text NOT NULL,
+      group_name         text NOT NULL,
+      age                int  NOT NULL CHECK (age BETWEEN 10 AND 100),
+      birth_city         text NOT NULL,
+      photo              text,
+      interviews         int  NOT NULL DEFAULT 0 CHECK (interviews >= 0),
+      offers             int  NOT NULL DEFAULT 0 CHECK (offers >= 0 AND offers <= interviews),
+      course_finished_at date NOT NULL,
+      hired_at           date NOT NULL,
+      company            text,
+      role               text,
+      telegram           text,
+      instagram          text,
+      linkedin           text,
+      youtube            text,
+      created_at         timestamptz NOT NULL DEFAULT now(),
+      updated_at         timestamptz NOT NULL DEFAULT now(),
+      UNIQUE (group_name, nickname)
+    );
+    CREATE INDEX IF NOT EXISTS students_hired_at_idx ON students (hired_at);
+
+    CREATE TABLE IF NOT EXISTS admins (
+      id            serial PRIMARY KEY,
+      nickname      text NOT NULL UNIQUE,
+      password_hash text NOT NULL,
+      created_at    timestamptz NOT NULL DEFAULT now()
+    );
+
+    CREATE TABLE IF NOT EXISTS admin_sessions (
+      token_hash text PRIMARY KEY,
+      admin_id   int NOT NULL REFERENCES admins (id) ON DELETE CASCADE,
+      expires_at timestamptz NOT NULL
+    );
+  `)
+}
