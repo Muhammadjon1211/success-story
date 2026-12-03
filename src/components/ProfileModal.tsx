@@ -2,7 +2,7 @@ import { motion, type Variants } from 'motion/react'
 import { useEffect, useRef, type CSSProperties } from 'react'
 import type { Student } from '../data/types'
 import { groupColor } from '../data/students'
-import { daysBetween, formatDate, socialUrl, type SocialKind } from '../lib/utils'
+import { formatDate, socialUrl, type SocialKind } from '../lib/utils'
 import { Avatar } from './Avatar'
 import { Counter } from './Counter'
 import { SOCIAL_LABEL, SocialIcon } from './SocialIcons'
@@ -16,12 +16,15 @@ const item: Variants = {
   show: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { type: 'spring', stiffness: 300, damping: 28 } },
 }
 
+const NoData = () => <span className="no-data">No data yet</span>
+
 const KINDS: SocialKind[] = ['telegram', 'instagram', 'linkedin', 'youtube']
 
 export function ProfileModal({ s, onClose, layoutPrefix }: { s: Student; onClose: () => void; layoutPrefix: string }) {
   const closeRef = useRef<HTMLButtonElement>(null)
-  const days = daysBetween(s.courseFinishedAt, s.hiredAt)
-  const rate = s.interviews > 0 ? s.offers / s.interviews : 0
+  const days = s.daysToHire
+  const hasRate = s.interviews != null && s.offers != null && s.interviews > 0
+  const rate = hasRate ? s.offers! / s.interviews! : 0
   const socials = KINDS.filter((k) => s.socials[k])
 
   useEffect(() => {
@@ -80,21 +83,21 @@ export function ProfileModal({ s, onClose, layoutPrefix }: { s: Student; onClose
           <motion.div variants={item} className="info-row">
             <div className="info">
               <span className="info-k">Age</span>
-              <span className="info-v">{s.age}</span>
+              <span className="info-v">{s.age ?? <NoData />}</span>
             </div>
             <div className="info">
               <span className="info-k">Born in</span>
-              <span className="info-v">{s.birthCity}</span>
+              <span className="info-v">{s.birthCity ?? <NoData />}</span>
             </div>
           </motion.div>
 
           <motion.div variants={item} className="stat-row">
             <div className="stat-card">
-              <span className="stat-v"><Counter value={s.interviews} /></span>
+              <span className="stat-v">{s.interviews != null ? <Counter value={s.interviews} /> : <NoData />}</span>
               <span className="stat-k">Interviews</span>
             </div>
             <div className="stat-card">
-              <span className="stat-v"><Counter value={s.offers} /></span>
+              <span className="stat-v">{s.offers != null ? <Counter value={s.offers} /> : <NoData />}</span>
               <span className="stat-k">Offers</span>
             </div>
             <div className="stat-card ring-card">
@@ -107,7 +110,7 @@ export function ProfileModal({ s, onClose, layoutPrefix }: { s: Student; onClose
                   transition={{ duration: 1.3, ease: [0.16, 1, 0.3, 1], delay: 0.35 }}
                 />
               </svg>
-              <span className="ring-v"><Counter value={Math.round(rate * 100)} suffix="%" /></span>
+              <span className="ring-v">{hasRate ? <Counter value={Math.round(rate * 100)} suffix="%" /> : '—'}</span>
               <span className="stat-k">Offer rate</span>
             </div>
           </motion.div>
@@ -116,7 +119,7 @@ export function ProfileModal({ s, onClose, layoutPrefix }: { s: Student; onClose
             <div className="journey-end">
               <span className="j-dot" />
               <span className="j-k">Finished course</span>
-              <span className="j-v">{formatDate(s.courseFinishedAt)}</span>
+              <span className="j-v">{s.courseFinishedAt ? formatDate(s.courseFinishedAt) : <NoData />}</span>
             </div>
             <div className="journey-line">
               <motion.span
@@ -131,7 +134,7 @@ export function ProfileModal({ s, onClose, layoutPrefix }: { s: Student; onClose
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ type: 'spring', stiffness: 400, damping: 20, delay: 1.1 }}
               >
-                {days} days
+                {days != null ? `${days} days` : 'No data yet'}
               </motion.span>
             </div>
             <div className="journey-end right">

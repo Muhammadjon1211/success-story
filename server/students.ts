@@ -6,15 +6,18 @@ export interface StudentDto {
   fullName: string
   nickname: string
   group: string
-  birthYear: number
-  /** worked out from birthYear: this year minus the birth year */
-  age: number
-  birthCity: string
+  /** fields marked "unknown" are left out of the JSON when there is no data yet */
+  birthYear?: number
+  /** worked out from birthYear: this year minus the birth year (unknown without birthYear) */
+  age?: number
+  birthCity?: string
   photo?: string
-  interviews: number
-  offers: number
-  courseFinishedAt: string
+  interviews?: number
+  offers?: number
+  courseFinishedAt?: string
   hiredAt: string
+  /** worked out: days from finishing the course to the job (unknown without a course date) */
+  daysToHire?: number
   company?: string
   role?: string
   socials: { telegram?: string; instagram?: string; linkedin?: string; youtube?: string }
@@ -25,12 +28,12 @@ interface Row {
   full_name: string
   nickname: string
   group_name: string
-  birth_year: number
-  birth_city: string
+  birth_year: number | null
+  birth_city: string | null
   photo: string | null
-  interviews: number
-  offers: number
-  course_finished_at: string
+  interviews: number | null
+  offers: number | null
+  course_finished_at: string | null
   hired_at: string
   company: string | null
   role: string | null
@@ -40,7 +43,13 @@ interface Row {
   youtube: string | null
 }
 
-const opt = (v: string | null) => v ?? undefined
+const opt = <T,>(v: T | null) => v ?? undefined
+
+const DAY = 86_400_000
+/** Days from the course to the job; unknown without a course date. */
+function daysToHire(finished: string | null, hired: string) {
+  return finished ? Math.round((Date.parse(hired) - Date.parse(finished)) / DAY) : undefined
+}
 
 const thisYear = () => new Date().getFullYear()
 
@@ -53,14 +62,15 @@ export function toDto(r: Row): StudentDto {
     fullName: r.full_name,
     nickname: r.nickname,
     group: r.group_name,
-    birthYear: r.birth_year,
-    age: ageFromBirthYear(r.birth_year),
-    birthCity: r.birth_city,
+    birthYear: opt(r.birth_year),
+    age: r.birth_year == null ? undefined : ageFromBirthYear(r.birth_year),
+    birthCity: opt(r.birth_city),
     photo: opt(r.photo),
-    interviews: r.interviews,
-    offers: r.offers,
-    courseFinishedAt: r.course_finished_at,
+    interviews: opt(r.interviews),
+    offers: opt(r.offers),
+    courseFinishedAt: opt(r.course_finished_at),
     hiredAt: r.hired_at,
+    daysToHire: daysToHire(r.course_finished_at, r.hired_at),
     company: opt(r.company),
     role: opt(r.role),
     socials: { telegram: opt(r.telegram), instagram: opt(r.instagram), linkedin: opt(r.linkedin), youtube: opt(r.youtube) },
@@ -78,12 +88,12 @@ export interface StudentInput {
   fullName: string
   nickname: string
   group: string
-  birthYear: number
-  birthCity: string
+  birthYear: number | null
+  birthCity: string | null
   photo: string | null
-  interviews: number
-  offers: number
-  courseFinishedAt: string
+  interviews: number | null
+  offers: number | null
+  courseFinishedAt: string | null
   hiredAt: string
   company: string | null
   role: string | null
@@ -123,17 +133,18 @@ export function parseStudent(body: unknown): StudentInput {
     if (!Number.isInteger(v)) errors[k] = 'Enter a whole number'
     return v as number
   }
-
+  /** empty means "no data yet" */
+  const optInt = (k: string) => (b[k] == null || b[k] === '' ? null : int(k))
   const input: StudentInput = {
     fullName: str('fullName'),
     nickname: str('nickname', 40),
     group: str('group', 40).toUpperCase(),
-    birthYear: int('birthYear'),
-    birthCity: str('birthCity', 80),
+    birthYear: optInt('birthYear'),
+    birthCity: optStr('birthCity', 80),
     photo: optStr('photo', 300),
-    interviews: int('interviews'),
-    offers: int('offers'),
-    courseFinishedAt: str('courseFinishedAt', 10),
+    interviews: optInt('interviews'),
+    offers: optInt('offers'),
+    courseFinishedAt: optStr('courseFinishedAt', 10),
     hiredAt: str('hiredAt', 10),
     company: optStr('company', 120),
     role: optStr('role', 120),
@@ -147,15 +158,16 @@ export function parseStudent(body: unknown): StudentInput {
   if (!input.nickname) errors.nickname = 'Required'
   if (!input.group) errors.group = 'Required'
   else if (!/^[A-Z0-9][A-Z0-9 _-]*$/.test(input.group)) errors.group = 'Letters, digits and dashes, e.g. MIT-A4'
-  if (!input.birthCity) errors.birthCity = 'Required'
-  if (!errors.birthYear) {
+  if (!errors.birthYear && input.birthYear !== null) {
     const age = ageFromBirthYear(input.birthYear)
     if (age < 10 || age > 100) errors.birthYear = `Between ${thisYear() - 100} and ${thisYear() - 10}`
   }
-  if (!errors.interviews && input.interviews < 0) errors.interviews = 'Cannot be negative'
-  if (!errors.offers && input.offers < 0) errors.offers = 'Cannot be negative'
-  if (!errors.offers && !errors.interviews && input.offers > input.interviews) errors.offers = 'Cannot be more than interviews'
-  if (!isRealDate(input.courseFinishedAt)) errors.courseFinishedAt = 'Pick a date'
+  if (!errors.interviews && input.interviews !== null && input.interviews < 0) errors.interviews = 'Cannot be negative'
+  if (!errors.offers && input.offers !== null && input.offers < 0) errors.offers = 'Cannot be negative'
+  if (!errors.offers && !errors.interviews && input.offers !== null && input.interviews !== null && input.offers > input.interviews) {
+    errors.offers = 'Cannot be more than interviews'
+  }
+  if (input.courseFinishedAt !== null && !isRealDate(input.courseFinishedAt)) errors.courseFinishedAt = 'Pick a date or leave empty'
   if (!isRealDate(input.hiredAt)) errors.hiredAt = 'Pick a date'
   else if (input.hiredAt > new Date().toISOString().slice(0, 10)) errors.hiredAt = 'Cannot be in the future'
   if (input.photo && !input.photo.startsWith('/uploads/') && !/^https:\/\//.test(input.photo)) errors.photo = 'Upload a photo or use an https link'

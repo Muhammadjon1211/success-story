@@ -151,21 +151,21 @@ export function StudentDrawer({ student, groups, onClose, onSaved, onAuthError }
               {groups.map((g) => <option key={g} value={g} />)}
             </datalist>
             <div className="grid-2">
-              {field('birthYear', 'Birth year', { required: true, type: 'number', min: thisYear - 100, max: thisYear - 10, inputMode: 'numeric', placeholder: String(thisYear - 22) },
-                /^\d{4}$/.test(form.birthYear) ? `Age ${thisYear - Number(form.birthYear)}` : 'Age is counted from this')}
-              {field('birthCity', 'Born in', { required: true, placeholder: 'City' })}
+              {field('birthYear', 'Birth year', { type: 'number', min: thisYear - 100, max: thisYear - 10, inputMode: 'numeric', placeholder: String(thisYear - 22) },
+                /^\d{4}$/.test(form.birthYear) ? `Age ${thisYear - Number(form.birthYear)}` : 'Age is counted from this. Empty = no data yet')}
+              {field('birthCity', 'Born in', { placeholder: 'City' }, 'Empty = no data yet')}
             </div>
           </fieldset>
 
           <fieldset>
             <legend>Career</legend>
             <div className="grid-2">
-              {field('courseFinishedAt', 'Finished the course', { required: true, type: 'date' })}
+              {field('courseFinishedAt', 'Finished the course', { type: 'date' }, 'Empty = no data yet')}
               {field('hiredAt', 'Got the job', { required: true, type: 'date' })}
             </div>
             <div className="grid-2">
-              {field('interviews', 'Interviews taken', { required: true, type: 'number', min: 0, inputMode: 'numeric' })}
-              {field('offers', 'Offers received', { required: true, type: 'number', min: 0, inputMode: 'numeric' })}
+              {field('interviews', 'Interviews taken', { type: 'number', min: 0, inputMode: 'numeric' })}
+              {field('offers', 'Offers received', { type: 'number', min: 0, inputMode: 'numeric' })}
             </div>
             <div className="grid-2">
               {field('role', 'Role', { placeholder: 'Frontend Developer' })}

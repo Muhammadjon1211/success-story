@@ -18,12 +18,12 @@ export async function migrate() {
       full_name          text NOT NULL,
       nickname           text NOT NULL,
       group_name         text NOT NULL,
-      birth_year         int  NOT NULL CHECK (birth_year BETWEEN 1900 AND 2100),
-      birth_city         text NOT NULL,
+      birth_year         int  CHECK (birth_year BETWEEN 1900 AND 2100),
+      birth_city         text,
       photo              text,
-      interviews         int  NOT NULL DEFAULT 0 CHECK (interviews >= 0),
-      offers             int  NOT NULL DEFAULT 0 CHECK (offers >= 0 AND offers <= interviews),
-      course_finished_at date NOT NULL,
+      interviews         int  CHECK (interviews >= 0),
+      offers             int  CHECK (offers >= 0 AND offers <= interviews),
+      course_finished_at date,
       hired_at           date NOT NULL,
       company            text,
       role               text,
@@ -37,17 +37,24 @@ export async function migrate() {
     );
     CREATE INDEX IF NOT EXISTS students_hired_at_idx ON students (hired_at);
 
+    -- these may be unknown ("No data yet"); empty means unknown
+    ALTER TABLE students
+      ALTER COLUMN birth_city DROP NOT NULL,
+      ALTER COLUMN interviews DROP NOT NULL, ALTER COLUMN interviews DROP DEFAULT,
+      ALTER COLUMN offers DROP NOT NULL, ALTER COLUMN offers DROP DEFAULT,
+      ALTER COLUMN course_finished_at DROP NOT NULL;
+
     -- age used to be stored; it is now worked out from birth_year
     DO $$ BEGIN
       IF EXISTS (SELECT 1 FROM information_schema.columns
                  WHERE table_schema = current_schema() AND table_name = 'students' AND column_name = 'age') THEN
         ALTER TABLE students ADD COLUMN IF NOT EXISTS birth_year int;
         UPDATE students SET birth_year = extract(year FROM now())::int - age WHERE birth_year IS NULL;
-        ALTER TABLE students ALTER COLUMN birth_year SET NOT NULL;
         ALTER TABLE students ADD CONSTRAINT students_birth_year_check CHECK (birth_year BETWEEN 1900 AND 2100);
         ALTER TABLE students DROP COLUMN age;
       END IF;
     END $$;
+    ALTER TABLE students ALTER COLUMN birth_year DROP NOT NULL;
 
     CREATE TABLE IF NOT EXISTS admins (
       id            serial PRIMARY KEY,

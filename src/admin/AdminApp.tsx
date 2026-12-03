@@ -259,14 +259,14 @@ function Dashboard({ nickname, onOut, theme, onTheme }: { nickname: string; onOu
                         <span className="person-avatar"><Avatar s={s} /></span>
                         <div>
                           <b>{s.fullName}</b>
-                          <span>{s.nickname} · {s.birthCity}, {s.age}</span>
+                          <span>{s.nickname} · {s.birthCity ?? '—'}, {s.age ?? '—'}</span>
                         </div>
                       </div>
                     </td>
                     <td><span className="group-pill"><i />{s.group}</span></td>
                     <td className="nowrap">{formatDate(s.hiredAt)}</td>
-                    <td className="num">{s.interviews}</td>
-                    <td className="num">{s.offers}</td>
+                    <td className="num">{s.interviews ?? '—'}</td>
+                    <td className="num">{s.offers ?? '—'}</td>
                     <td className="muted">{[s.role, s.company].filter(Boolean).join(' · ') || '—'}</td>
                     <td className="row-actions">
                       <button className="btn small" onClick={() => setDrawer({ mode: 'edit', student: s })}>Edit</button>

@@ -14,18 +14,21 @@ export interface Student {
   fullName: string
   nickname: string
   group: string
-  birthYear: number
+  /** missing = no data yet */
+  birthYear?: number
   /** worked out by the server from birthYear */
-  age: number
-  birthCity: string
+  age?: number
+  birthCity?: string
   /** URL or a path under /public, e.g. "/photos/john.jpg". Initials are shown when missing. */
   photo?: string
-  interviews: number
-  offers: number
+  interviews?: number
+  offers?: number
   /** YYYY-MM-DD */
-  courseFinishedAt: string
+  courseFinishedAt?: string
   /** YYYY-MM-DD: places the person on the timeline */
   hiredAt: string
+  /** worked out by the server from the two dates */
+  daysToHire?: number
   company?: string
   role?: string
   socials: Socials

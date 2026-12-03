@@ -39,7 +39,8 @@ export function Office(p: Props) {
       if (!by.has(s.group)) by.set(s.group, [])
       by.get(s.group)!.push(s)
     }
-    const first = (l: Student[]) => l.reduce((m, s) => (s.courseFinishedAt < m ? s.courseFinishedAt : m), '9999')
+    // earliest course end orders the floors; the hire date stands in while the course date is unknown
+    const first = (l: Student[]) => l.reduce((m, s) => { const d = s.courseFinishedAt ?? s.hiredAt; return d < m ? d : m }, '9999')
     return [...by.entries()]
       .sort((a, b) => first(a[1]).localeCompare(first(b[1])) || a[0].localeCompare(b[0], undefined, { numeric: true }))
       .map(([group, people], i) => ({ group, num: i + 1, people: people.sort((a, b) => a.hiredAt.localeCompare(b.hiredAt)) }))

@@ -8,7 +8,7 @@ import { Office } from './components/office/Office'
 import type { Student } from './data/types'
 import { students } from './data/students'
 import { useTheme } from './lib/theme'
-import { MONTHS, daysBetween, ymd } from './lib/utils'
+import { MONTHS, ymd } from './lib/utils'
 
 const viewFromHash = (): View => (location.hash === '#office' ? 'office' : 'playground')
 
@@ -61,10 +61,12 @@ export default function App() {
   const matched = useMemo(() => students.filter((s) => periodIds.has(s.id) && matchIds.has(s.id)), [periodIds, matchIds])
 
   const stats: Stats = useMemo(() => {
-    const interviews = matched.reduce((n, s) => n + s.interviews, 0)
-    const offers = matched.reduce((n, s) => n + s.offers, 0)
-    const days = matched.reduce((n, s) => n + daysBetween(s.courseFinishedAt, s.hiredAt), 0)
-    return { alumni: matched.length, interviews, offers, avgDays: matched.length ? Math.round(days / matched.length) : 0 }
+    // people with no data yet are left out of the sums and the average
+    const interviews = matched.reduce((n, s) => n + (s.interviews ?? 0), 0)
+    const offers = matched.reduce((n, s) => n + (s.offers ?? 0), 0)
+    const known = matched.filter((s) => s.daysToHire != null)
+    const days = known.reduce((n, s) => n + s.daysToHire!, 0)
+    return { alumni: matched.length, interviews, offers, avgDays: known.length ? Math.round(days / known.length) : 0 }
   }, [matched])
 
   const monthCounts = useMemo(() => {
