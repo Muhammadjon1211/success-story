@@ -806,6 +806,9 @@
 }
 .el-display {
   position: relative;
+  width: 100%;
+  font: inherit; color: inherit; text-align: left;
+  cursor: default;
   display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 6px;
   height: 72px;
   padding: 8px 10px;
@@ -833,6 +836,7 @@
   white-space: nowrap;
 }
 .el-label small { font-weight: 500; color: var(--muted); font-size: 10px; }
+.el-caret { display: none; }
 .el-buttons {
   display: flex; flex-direction: column; gap: 3px;
   margin-top: 10px;
@@ -887,10 +891,30 @@
   .el-label, .el-btn em { display: none; }
   .el-buttons { max-height: 50vh; }
   .el-btn { justify-content: center; }
-  .climb-hint { left: 50%; top: auto; bottom: 64px; }
+  .climb-hint { left: 50%; top: auto; bottom: 64px; white-space: nowrap; }
   .roof-sign { font-size: 54px; }
   .reception { left: 10px; }
 }
+
+/* phones: the elevator is a small "floor · group" button that opens the floor list */
+@media (max-width: 760px) {
+  .elevator { top: 12px; right: 12px; width: auto; max-width: 170px; padding: 4px; }
+  .el-display { display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 10px; cursor: pointer; }
+  .el-dir { display: none; }
+  .el-num { font-size: 18px; }
+  .el-label { display: block; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+  .el-label small { display: none; }
+  .el-caret { display: inline; font-size: 11px; color: var(--muted); transition: transform 0.3s var(--ease-out); }
+  .elevator.open .el-caret { transform: rotate(180deg); }
+  .el-buttons { display: none; }
+  .elevator.open .el-buttons { display: flex; max-height: 55vh; margin-top: 6px; }
+  .el-btn { justify-content: flex-start; height: 34px; }
+  .elevator.open .el-btn em { display: inline; }
+}
+
+/* phones: people are drawn smaller, so name tags are scaled back up to stay readable */
+.office.compact .w-tag { scale: var(--tag-scale, 1); }
+.office.compact .w-tag b { max-width: 76px; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------------- cartoon characters ---------------- */
 .tp { position: absolute; inset: 0; }

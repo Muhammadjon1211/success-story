@@ -32,4 +32,8 @@ export interface Student {
   company?: string
   role?: string
   socials: Socials
+  /** for the cartoon face: set by the admin, or guessed by the server from the name */
+  gender: 'male' | 'female'
+  /** true while gender is the server's guess */
+  genderAuto?: boolean
 }

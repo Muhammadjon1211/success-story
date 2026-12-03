@@ -91,6 +91,15 @@ export function ProfileModal({ s, onClose, layoutPrefix }: { s: Student; onClose
             </div>
           </motion.div>
 
+          {s.interviews == null && s.offers == null ? (
+            // nothing known yet: one quiet line instead of three empty cards
+            <motion.div variants={item} className="info-row single">
+              <div className="info">
+                <span className="info-k">Interviews and offers</span>
+                <span className="info-v"><NoData /></span>
+              </div>
+            </motion.div>
+          ) : (
           <motion.div variants={item} className="stat-row">
             <div className="stat-card">
               <span className="stat-v">{s.interviews != null ? <Counter value={s.interviews} /> : <NoData />}</span>
@@ -114,6 +123,7 @@ export function ProfileModal({ s, onClose, layoutPrefix }: { s: Student; onClose
               <span className="stat-k">Offer rate</span>
             </div>
           </motion.div>
+          )}
 
           <motion.div variants={item} className="journey">
             <div className="journey-end">
@@ -128,14 +138,16 @@ export function ProfileModal({ s, onClose, layoutPrefix }: { s: Student; onClose
                 animate={{ scaleX: 1 }}
                 transition={{ duration: 1, ease: [0.65, 0, 0.35, 1], delay: 0.45 }}
               />
-              <motion.span
-                className="journey-days"
-                initial={{ opacity: 0, scale: 0.6 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ type: 'spring', stiffness: 400, damping: 20, delay: 1.1 }}
-              >
-                {days != null ? `${days} days` : 'No data yet'}
-              </motion.span>
+              {days != null && (
+                <motion.span
+                  className="journey-days"
+                  initial={{ opacity: 0, scale: 0.6 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ type: 'spring', stiffness: 400, damping: 20, delay: 1.1 }}
+                >
+                  {days} days
+                </motion.span>
+              )}
             </div>
             <div className="journey-end right">
               <span className="j-dot on" />

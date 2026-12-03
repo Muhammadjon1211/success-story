@@ -79,6 +79,7 @@ function build(): StudentInput[] {
         instagram: rand() < 0.75 ? handle : null,
         linkedin: rand() < 0.85 ? handle.replace('_', '-') : null,
         youtube: rand() < 0.3 ? `@${handle}` : null,
+        gender: female ? 'female' : 'male',
       })
     }
   }

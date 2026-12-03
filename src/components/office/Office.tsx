@@ -2,10 +2,10 @@ import { AnimatePresence, motion } from 'motion/react'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { Student } from '../../data/types'
 import { groupColor } from '../../data/students'
-import { clamp, hash } from '../../lib/utils'
+import { clamp, compareGroups, hash } from '../../lib/utils'
 import { useSmoothScroll } from '../../lib/useSmoothScroll'
 import { Sky, Street } from './Scenery'
-import { ROW_RISE, Worker, layoutWorkers, type WorkerState } from "./Worker"
+import { Worker, layoutWorkers, type WorkerState } from './Worker'
 
 interface FloorData { group: string; num: number; people: Student[] }
 
@@ -30,19 +30,19 @@ export function Office(p: Props) {
   const [width, setWidth] = useState(() => window.innerWidth - 330)
   const [current, setCurrent] = useState(0)
   const [dir, setDir] = useState<1 | -1>(1)
+  const [elOpen, setElOpen] = useState(false)
   const currentRef = useRef(0)
 
-  // lowest floor = the group that finished first
+  // lowest floor = the first group in group order
   const floors = useMemo<FloorData[]>(() => {
     const by = new Map<string, Student[]>()
     for (const s of p.students) {
       if (!by.has(s.group)) by.set(s.group, [])
       by.get(s.group)!.push(s)
     }
-    // earliest course end orders the floors; the hire date stands in while the course date is unknown
-    const first = (l: Student[]) => l.reduce((m, s) => { const d = s.courseFinishedAt ?? s.hiredAt; return d < m ? d : m }, '9999')
+    // floor 1 is the first group: MIT, MIT4 … MIT33, then lettered groups like MIT-A4
     return [...by.entries()]
-      .sort((a, b) => first(a[1]).localeCompare(first(b[1])) || a[0].localeCompare(b[0], undefined, { numeric: true }))
+      .sort((a, b) => compareGroups(a[0], b[0]))
       .map(([group, people], i) => ({ group, num: i + 1, people: people.sort((a, b) => a.hiredAt.localeCompare(b.hiredAt)) }))
   }, [p.students])
 
@@ -139,7 +139,7 @@ export function Office(p: Props) {
   const cur = floors.find((f) => f.num === current)
 
   return (
-    <div className="office" ref={rootRef}>
+    <div className={`office${compact ? ' compact' : ''}`} ref={rootRef}>
       <Sky />
       <div className="office-scroller" ref={scrollerRef}>
         <div className="world">
@@ -177,8 +177,9 @@ export function Office(p: Props) {
         )}
       </AnimatePresence>
 
-      <div className="elevator" data-no-drag>
-        <div className="el-display">
+      {/* on phones the floor list folds into the display button */}
+      <div className={`elevator${elOpen ? ' open' : ''}`} data-no-drag>
+        <button type="button" className="el-display" onClick={() => setElOpen((o) => !o)} aria-expanded={elOpen} aria-label="Choose a floor">
           <span className={`el-dir ${dir > 0 ? 'up' : 'down'}`}>▲</span>
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span
@@ -196,14 +197,15 @@ export function Office(p: Props) {
             {cur ? cur.group : 'Lobby'}
             <small>{cur ? `${cur.people.filter((s) => p.periodIds.has(s.id)).length} at desks` : `${total} people`}</small>
           </span>
-        </div>
+          <span className="el-caret" aria-hidden>▾</span>
+        </button>
         <div className="el-buttons" data-own-scroll>
           {[...floors].reverse().map((f) => (
             <button
               key={f.group}
               className={`el-btn${current === f.num ? ' on' : ''}${hitFloors.has(f.num) ? ' hit' : ''}${p.groups.length && !p.groups.includes(f.group) ? ' off' : ''}`}
               style={{ '--c': groupColor(f.group) } as CSSProperties}
-              onClick={() => goTo(f.num)}
+              onClick={() => { goTo(f.num); setElOpen(false) }}
               title={`${f.group} · floor ${f.num}`}
             >
               {current === f.num && <motion.span layoutId="el-ring" className="el-ring" transition={{ type: 'spring', stiffness: 380, damping: 30 }} />}
@@ -211,7 +213,7 @@ export function Office(p: Props) {
               <em>{f.group}</em>
             </button>
           ))}
-          <button className={`el-btn lobby${current === 0 ? ' on' : ''}`} onClick={() => goTo(0)} title="Lobby">
+          <button className={`el-btn lobby${current === 0 ? ' on' : ''}`} onClick={() => { goTo(0); setElOpen(false) }} title="Lobby">
             {current === 0 && <motion.span layoutId="el-ring" className="el-ring" transition={{ type: 'spring', stiffness: 380, damping: 30 }} />}
             <span className="el-n">L</span>
             <em>Lobby</em>
@@ -233,8 +235,8 @@ const Floor = memo(function Floor({ f, roomW, compact, off, states, selectedId, 
   selectedId: string | null
   onSelect: (s: Student) => void
 }) {
-  const { points, rows } = layoutWorkers(f.people.length, roomW, compact)
-  const height = 232 + (rows - 1) * ROW_RISE
+  const { points, rows, rise } = layoutWorkers(f.people.length, roomW, compact)
+  const height = 232 + (rows - 1) * rise
   const lamps = Math.max(2, Math.round(roomW / 260))
   const decor = hash(f.group) % 3
   const atDesk = states.filter((s) => s !== 'away').length
@@ -274,6 +276,8 @@ const Floor = memo(function Floor({ f, roomW, compact, off, states, selectedId, 
             s={s}
             x={points[i]!.x}
             row={points[i]!.row}
+            rise={rise}
+            scale={points[i]!.scale}
             state={states[i]!}
             selected={selectedId === s.id}
             onSelect={onSelect}

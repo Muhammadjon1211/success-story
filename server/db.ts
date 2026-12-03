@@ -31,11 +31,15 @@ export async function migrate() {
       instagram          text,
       linkedin           text,
       youtube            text,
+      gender             text CHECK (gender IN ('male', 'female')),
       created_at         timestamptz NOT NULL DEFAULT now(),
       updated_at         timestamptz NOT NULL DEFAULT now(),
       UNIQUE (group_name, nickname)
     );
     CREATE INDEX IF NOT EXISTS students_hired_at_idx ON students (hired_at);
+
+    -- empty gender = guessed from the name (server/gender.ts)
+    ALTER TABLE students ADD COLUMN IF NOT EXISTS gender text CHECK (gender IN ('male', 'female'));
 
     -- these may be unknown ("No data yet"); empty means unknown
     ALTER TABLE students

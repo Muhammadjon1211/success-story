@@ -14,10 +14,22 @@ export function ymd(s: string): YMD {
   return { y, m, d: d || 1 }
 }
 
-export function daysBetween(a: string, b: string): number {
-  const A = ymd(a)
-  const B = ymd(b)
-  return Math.round((Date.UTC(B.y, B.m - 1, B.d) - Date.UTC(A.y, A.m - 1, A.d)) / 86_400_000)
+/**
+ * Group order used everywhere (floors, filters, admin): plain groups by number
+ * (MIT, MIT4 … MIT33), then lettered ones (MIT-A4 …), then anything else, "No data yet" last.
+ */
+export function compareGroups(a: string, b: string): number {
+  const key = (g: string): [number, string, string, number] => {
+    if (g === 'NO DATA YET') return [3, '', '', 0]
+    let m = /^([A-Z]+)\s*(\d*)$/.exec(g)
+    if (m) return [0, m[1]!, '', Number(m[2] || 0)]
+    m = /^([A-Z]+)[-\s]?([A-Z]+)-?(\d*)$/.exec(g)
+    if (m) return [1, m[1]!, m[2]!, Number(m[3] || 0)]
+    return [2, g, '', 0]
+  }
+  const A = key(a)
+  const B = key(b)
+  return A[0] - B[0] || A[1].localeCompare(B[1]) || A[2].localeCompare(B[2]) || A[3] - B[3] || a.localeCompare(b)
 }
 
 export function formatDate(s: string): string {

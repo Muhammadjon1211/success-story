@@ -1,4 +1,5 @@
 import { pool } from './db.ts'
+import { guessGender, type Gender } from './gender.ts'
 
 /** Shape the frontend uses (matches src/data/types.ts). */
 export interface StudentDto {
@@ -21,6 +22,10 @@ export interface StudentDto {
   company?: string
   role?: string
   socials: { telegram?: string; instagram?: string; linkedin?: string; youtube?: string }
+  /** for the cartoon face: set by the admin, or guessed from the name */
+  gender: Gender
+  /** true when gender is the guess (the admin has not picked one) */
+  genderAuto: boolean
 }
 
 interface Row {
@@ -41,6 +46,7 @@ interface Row {
   instagram: string | null
   linkedin: string | null
   youtube: string | null
+  gender: Gender | null
 }
 
 const opt = <T,>(v: T | null) => v ?? undefined
@@ -74,6 +80,8 @@ export function toDto(r: Row): StudentDto {
     company: opt(r.company),
     role: opt(r.role),
     socials: { telegram: opt(r.telegram), instagram: opt(r.instagram), linkedin: opt(r.linkedin), youtube: opt(r.youtube) },
+    gender: r.gender ?? guessGender(r.full_name, r.nickname),
+    genderAuto: r.gender == null,
   }
 }
 
@@ -101,6 +109,7 @@ export interface StudentInput {
   instagram: string | null
   linkedin: string | null
   youtube: string | null
+  gender: Gender | null
 }
 
 export class ValidationError extends Error {
@@ -152,6 +161,7 @@ export function parseStudent(body: unknown): StudentInput {
     instagram: optStr('instagram'),
     linkedin: optStr('linkedin'),
     youtube: optStr('youtube'),
+    gender: b.gender === 'male' || b.gender === 'female' ? b.gender : null,
   }
 
   if (!input.fullName) errors.fullName = 'Required'
@@ -172,16 +182,17 @@ export function parseStudent(body: unknown): StudentInput {
   else if (input.hiredAt > new Date().toISOString().slice(0, 10)) errors.hiredAt = 'Cannot be in the future'
   if (input.photo && !input.photo.startsWith('/uploads/') && !/^https:\/\//.test(input.photo)) errors.photo = 'Upload a photo or use an https link'
 
+  if (b.gender != null && b.gender !== '' && input.gender === null) errors.gender = 'Male, female or empty (guess from the name)'
   if (Object.keys(errors).length) throw new ValidationError(errors)
   return input
 }
 
 const COLS = `full_name, nickname, group_name, birth_year, birth_city, photo, interviews, offers,
-  course_finished_at, hired_at, company, role, telegram, instagram, linkedin, youtube`
+  course_finished_at, hired_at, company, role, telegram, instagram, linkedin, youtube, gender`
 
 const values = (s: StudentInput) => [
   s.fullName, s.nickname, s.group, s.birthYear, s.birthCity, s.photo, s.interviews, s.offers,
-  s.courseFinishedAt, s.hiredAt, s.company, s.role, s.telegram, s.instagram, s.linkedin, s.youtube,
+  s.courseFinishedAt, s.hiredAt, s.company, s.role, s.telegram, s.instagram, s.linkedin, s.youtube, s.gender,
 ]
 
 function uniqueClash(err: unknown) {
@@ -191,7 +202,7 @@ function uniqueClash(err: unknown) {
 export async function createStudent(s: StudentInput): Promise<StudentDto> {
   try {
     const { rows } = await pool.query<Row>(
-      `INSERT INTO students (${COLS}) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING *`,
+      `INSERT INTO students (${COLS}) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING *`,
       values(s),
     )
     return toDto(rows[0]!)
@@ -204,7 +215,7 @@ export async function createStudent(s: StudentInput): Promise<StudentDto> {
 export async function updateStudent(id: string, s: StudentInput): Promise<{ dto: StudentDto; oldPhoto: string | null } | null> {
   try {
     const { rows } = await pool.query<Row & { old_photo: string | null }>(
-      `UPDATE students t SET (${COLS}, updated_at) = ($2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17, now())
+      `UPDATE students t SET (${COLS}, updated_at) = ($2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18, now())
        FROM (SELECT photo AS old_photo FROM students WHERE id = $1) o
        WHERE t.id = $1 RETURNING t.*, o.old_photo`,
       [id, ...values(s)],

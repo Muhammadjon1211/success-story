@@ -155,6 +155,15 @@ export function StudentDrawer({ student, groups, onClose, onSaved, onAuthError }
                 /^\d{4}$/.test(form.birthYear) ? `Age ${thisYear - Number(form.birthYear)}` : 'Age is counted from this. Empty = no data yet')}
               {field('birthCity', 'Born in', { placeholder: 'City' }, 'Empty = no data yet')}
             </div>
+            <label className={`field${errors.gender ? ' has-error' : ''}`}>
+              <span>Cartoon face</span>
+              <select className="select" value={form.gender} onChange={set('gender')}>
+                <option value="">Auto (from the name){student?.genderAuto ? `: ${student.gender === 'female' ? 'female' : 'male'}` : ''}</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+              </select>
+              {errors.gender ? <small className="err">{errors.gender}</small> : <small>Used when there is no photo</small>}
+            </label>
           </fieldset>
 
           <fieldset>

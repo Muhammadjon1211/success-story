@@ -50,12 +50,14 @@ export interface StudentForm {
   instagram: string
   linkedin: string
   youtube: string
+  /** '' = let the server guess from the name */
+  gender: '' | 'male' | 'female'
 }
 
 export const emptyForm: StudentForm = {
   fullName: '', nickname: '', group: '', birthYear: '', birthCity: '', photo: '',
   interviews: '', offers: '', courseFinishedAt: '', hiredAt: '',
-  company: '', role: '', telegram: '', instagram: '', linkedin: '', youtube: '',
+  company: '', role: '', telegram: '', instagram: '', linkedin: '', youtube: '', gender: '',
 }
 
 export function toForm(s: Student): StudentForm {
@@ -76,6 +78,7 @@ export function toForm(s: Student): StudentForm {
     instagram: s.socials.instagram ?? '',
     linkedin: s.socials.linkedin ?? '',
     youtube: s.socials.youtube ?? '',
+    gender: s.genderAuto ? '' : s.gender,
   }
 }
 
