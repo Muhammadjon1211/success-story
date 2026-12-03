@@ -18,7 +18,7 @@ export async function migrate() {
       full_name          text NOT NULL,
       nickname           text NOT NULL,
       group_name         text NOT NULL,
-      age                int  NOT NULL CHECK (age BETWEEN 10 AND 100),
+      birth_year         int  NOT NULL CHECK (birth_year BETWEEN 1900 AND 2100),
       birth_city         text NOT NULL,
       photo              text,
       interviews         int  NOT NULL DEFAULT 0 CHECK (interviews >= 0),
@@ -36,6 +36,18 @@ export async function migrate() {
       UNIQUE (group_name, nickname)
     );
     CREATE INDEX IF NOT EXISTS students_hired_at_idx ON students (hired_at);
+
+    -- age used to be stored; it is now worked out from birth_year
+    DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM information_schema.columns
+                 WHERE table_schema = current_schema() AND table_name = 'students' AND column_name = 'age') THEN
+        ALTER TABLE students ADD COLUMN IF NOT EXISTS birth_year int;
+        UPDATE students SET birth_year = extract(year FROM now())::int - age WHERE birth_year IS NULL;
+        ALTER TABLE students ALTER COLUMN birth_year SET NOT NULL;
+        ALTER TABLE students ADD CONSTRAINT students_birth_year_check CHECK (birth_year BETWEEN 1900 AND 2100);
+        ALTER TABLE students DROP COLUMN age;
+      END IF;
+    END $$;
 
     CREATE TABLE IF NOT EXISTS admins (
       id            serial PRIMARY KEY,

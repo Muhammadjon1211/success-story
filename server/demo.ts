@@ -66,7 +66,7 @@ function build(): StudentInput[] {
         fullName: `${first} ${last}`,
         nickname: nick,
         group,
-        age: int(19, 34),
+        birthYear: new Date().getFullYear() - int(19, 34),
         birthCity: pick(CITIES),
         photo: null,
         interviews,

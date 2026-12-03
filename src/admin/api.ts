@@ -37,7 +37,7 @@ export interface StudentForm {
   fullName: string
   nickname: string
   group: string
-  age: string
+  birthYear: string
   birthCity: string
   photo: string
   interviews: string
@@ -53,7 +53,7 @@ export interface StudentForm {
 }
 
 export const emptyForm: StudentForm = {
-  fullName: '', nickname: '', group: '', age: '', birthCity: '', photo: '',
+  fullName: '', nickname: '', group: '', birthYear: '', birthCity: '', photo: '',
   interviews: '', offers: '', courseFinishedAt: '', hiredAt: '',
   company: '', role: '', telegram: '', instagram: '', linkedin: '', youtube: '',
 }
@@ -63,7 +63,7 @@ export function toForm(s: Student): StudentForm {
     fullName: s.fullName,
     nickname: s.nickname,
     group: s.group,
-    age: String(s.age),
+    birthYear: String(s.birthYear),
     birthCity: s.birthCity,
     photo: s.photo ?? '',
     interviews: String(s.interviews),

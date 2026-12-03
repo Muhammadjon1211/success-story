@@ -6,6 +6,8 @@ export interface StudentDto {
   fullName: string
   nickname: string
   group: string
+  birthYear: number
+  /** worked out from birthYear: this year minus the birth year */
   age: number
   birthCity: string
   photo?: string
@@ -23,7 +25,7 @@ interface Row {
   full_name: string
   nickname: string
   group_name: string
-  age: number
+  birth_year: number
   birth_city: string
   photo: string | null
   interviews: number
@@ -40,13 +42,19 @@ interface Row {
 
 const opt = (v: string | null) => v ?? undefined
 
+const thisYear = () => new Date().getFullYear()
+
+/** Only the year is known, so this is the age the person turns this year. */
+export const ageFromBirthYear = (birthYear: number) => thisYear() - birthYear
+
 export function toDto(r: Row): StudentDto {
   return {
     id: r.id,
     fullName: r.full_name,
     nickname: r.nickname,
     group: r.group_name,
-    age: r.age,
+    birthYear: r.birth_year,
+    age: ageFromBirthYear(r.birth_year),
     birthCity: r.birth_city,
     photo: opt(r.photo),
     interviews: r.interviews,
@@ -70,7 +78,7 @@ export interface StudentInput {
   fullName: string
   nickname: string
   group: string
-  age: number
+  birthYear: number
   birthCity: string
   photo: string | null
   interviews: number
@@ -120,7 +128,7 @@ export function parseStudent(body: unknown): StudentInput {
     fullName: str('fullName'),
     nickname: str('nickname', 40),
     group: str('group', 40).toUpperCase(),
-    age: int('age'),
+    birthYear: int('birthYear'),
     birthCity: str('birthCity', 80),
     photo: optStr('photo', 300),
     interviews: int('interviews'),
@@ -140,7 +148,10 @@ export function parseStudent(body: unknown): StudentInput {
   if (!input.group) errors.group = 'Required'
   else if (!/^[A-Z0-9][A-Z0-9 _-]*$/.test(input.group)) errors.group = 'Letters, digits and dashes, e.g. MIT-A4'
   if (!input.birthCity) errors.birthCity = 'Required'
-  if (!errors.age && (input.age < 10 || input.age > 100)) errors.age = 'Between 10 and 100'
+  if (!errors.birthYear) {
+    const age = ageFromBirthYear(input.birthYear)
+    if (age < 10 || age > 100) errors.birthYear = `Between ${thisYear() - 100} and ${thisYear() - 10}`
+  }
   if (!errors.interviews && input.interviews < 0) errors.interviews = 'Cannot be negative'
   if (!errors.offers && input.offers < 0) errors.offers = 'Cannot be negative'
   if (!errors.offers && !errors.interviews && input.offers > input.interviews) errors.offers = 'Cannot be more than interviews'
@@ -153,11 +164,11 @@ export function parseStudent(body: unknown): StudentInput {
   return input
 }
 
-const COLS = `full_name, nickname, group_name, age, birth_city, photo, interviews, offers,
+const COLS = `full_name, nickname, group_name, birth_year, birth_city, photo, interviews, offers,
   course_finished_at, hired_at, company, role, telegram, instagram, linkedin, youtube`
 
 const values = (s: StudentInput) => [
-  s.fullName, s.nickname, s.group, s.age, s.birthCity, s.photo, s.interviews, s.offers,
+  s.fullName, s.nickname, s.group, s.birthYear, s.birthCity, s.photo, s.interviews, s.offers,
   s.courseFinishedAt, s.hiredAt, s.company, s.role, s.telegram, s.instagram, s.linkedin, s.youtube,
 ]
 

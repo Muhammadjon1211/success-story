@@ -12,7 +12,8 @@ interface Props {
 }
 
 export function StudentDrawer({ student, groups, onClose, onSaved, onAuthError }: Props) {
-  const [form, setForm] = useState<StudentForm>(() => (student ? toForm(student) : emptyForm))
+  const [initial] = useState<StudentForm>(() => (student ? toForm(student) : emptyForm))
+  const [form, setForm] = useState<StudentForm>(initial)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -20,6 +21,7 @@ export function StudentDrawer({ student, groups, onClose, onSaved, onAuthError }
   const uploaded = useRef<string[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
   const isNew = !student
+  const thisYear = new Date().getFullYear()
 
   const set = (k: keyof StudentForm) => (e: { target: { value: string } }) => {
     const v = e.target.value
@@ -33,10 +35,18 @@ export function StudentDrawer({ student, groups, onClose, onSaved, onAuthError }
     uploaded.current = []
   }
 
+  const dirty = (Object.keys(form) as (keyof StudentForm)[]).some((k) => form[k] !== initial[k])
+
   const close = () => {
     if (saving) return
+    if (dirty && !window.confirm('Discard your changes?')) return
     discard()
     onClose()
+  }
+
+  /** a stray click outside never throws away typed values */
+  const closeFromOutside = () => {
+    if (!dirty) close()
   }
 
   useEffect(() => {
@@ -93,7 +103,7 @@ export function StudentDrawer({ student, groups, onClose, onSaved, onAuthError }
 
   return (
     <div className="drawer-root">
-      <motion.div className="drawer-backdrop" onClick={close} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
+      <motion.div className="drawer-backdrop" onClick={closeFromOutside} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
       <motion.form
         className="drawer"
         onSubmit={submit}
@@ -141,7 +151,8 @@ export function StudentDrawer({ student, groups, onClose, onSaved, onAuthError }
               {groups.map((g) => <option key={g} value={g} />)}
             </datalist>
             <div className="grid-2">
-              {field('age', 'Age', { required: true, type: 'number', min: 10, max: 100, inputMode: 'numeric' })}
+              {field('birthYear', 'Birth year', { required: true, type: 'number', min: thisYear - 100, max: thisYear - 10, inputMode: 'numeric', placeholder: String(thisYear - 22) },
+                /^\d{4}$/.test(form.birthYear) ? `Age ${thisYear - Number(form.birthYear)}` : 'Age is counted from this')}
               {field('birthCity', 'Born in', { required: true, placeholder: 'City' })}
             </div>
           </fieldset>
